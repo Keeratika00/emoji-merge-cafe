@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Emoji Merge: Chill Cafe</title>
+    <style>
+        :root { --bg: #fdfdfd; --primary: #3498db; --danger: #e74c3c; --spawner: #f1c40f; --accent: #2ecc71; }
+        * { touch-action: none; box-sizing: border-box; -webkit-user-select: none; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #ecf0f1; margin: 0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+
+        /* Start Screen */
+        #start-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(44, 62, 80, 0.95); z-index: 100;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: white; text-align: center; padding: 20px;
+        }
+        .guide-box {
+            background: white; color: #2c3e50; padding: 20px; border-radius: 20px;
+            max-width: 350px; margin-bottom: 20px; box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+        .btn-start {
+            background: var(--accent); color: white; border: none; padding: 15px 40px;
+            font-size: 20px; font-weight: bold; border-radius: 50px; cursor: pointer;
+            transition: 0.3s; box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+        }
+        .btn-start:hover { transform: scale(1.05); background: #27ae60; }
+
+        /* Game Header */
+        .header { width: 100%; max-width: 450px; display: flex; justify-content: space-between; background: white; padding: 15px; border-radius: 0 0 20px 20px; margin-bottom: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .stat { font-weight: bold; font-size: 18px; color: #2c3e50; }
+        .stat span { color: var(--primary); }
+
+        /* Order Section */
+        #order-container { display: flex; gap: 10px; width: 100%; max-width: 450px; overflow-x: auto; padding: 10px; min-height: 135px; scrollbar-width: none; }
+        .order-card { background: white; padding: 10px; border-radius: 12px; min-width: 110px; text-align: center; border: 2px solid #bdc3c7; cursor: pointer; position: relative; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .order-name { font-size: 10px; color: #7f8c8d; font-weight: bold; }
+        .order-emoji { font-size: 32px; margin: 5px 0; }
+        .time-bg { width: 100%; height: 6px; background: #eee; border-radius: 3px; overflow: hidden; }
+        .time-fill { height: 100%; background: var(--accent); width: 100%; transition: width 0.5s linear; }
+
+        /* Board */
+        .board { 
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; 
+            width: 100%; max-width: 450px; background: #bdc3c7; padding: 12px; border-radius: 20px; box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .slot { 
+            aspect-ratio: 1/1; background: white; border-radius: 12px; 
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 30px; position: relative; transition: 0.2s;
+        }
+        .slot.spawner { background: var(--spawner); border: 2px solid #d4ac0d; cursor: pointer; }
+        .slot.spawner:active { transform: scale(0.9); }
+        .slot.over { background: #d6eaf8; border: 2px dashed var(--primary); }
+        .level-tag { position: absolute; bottom: 2px; right: 2px; font-size: 10px; color: #7f8c8d; font-weight: bold; background: rgba(0,0,0,0.05); padding: 0 3px; border-radius: 3px; }
+
+        .hint { margin-top: 15px; color: #7f8c8d; font-size: 12px; text-align: center; line-height: 1.6; padding: 0 20px; }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen">
+        <h1 style="font-size: 36px; margin-bottom: 10px;">☕ Emoji Merge Cafe</h1>
+        <div class="guide-box">
+            <h3 style="margin-top: 0;">วิธีเล่นง่ายๆ:</h3>
+            <p align="left">1. <b>คลิกแถวสีเหลือง:</b> เพื่อผลิตไอเทม (เสีย 10฿)</p>
+            <p align="left">2. <b>ลากผสม:</b> ไอเทมชนิดเดียวกันและเลเวลเดียวกันมาทับกันเพื่อเพิ่มเลเวล</p>
+            <p align="left">3. <b>ส่งออเดอร์:</b> ดูออเดอร์ด้านบน ถ้ามีของแล้วให้จิ้มที่ออเดอร์เพื่อรับเงิน!</p>
+            <p align="left" style="color: var(--danger); font-size: 12px;">*ระวัง: อย่าปล่อยให้ออเดอร์หมดเวลาล่ะ!</p>
+        </div>
+        <button class="btn-start" onclick="startGame()">เริ่มเปิดร้าน!</button>
+    </div>
+
+    <div class="header">
+        <div class="stat">💰 <span id="money">300</span></div>
+        <div class="stat">🏆 <span id="score">0</span></div>
+    </div>
+
+    <div id="order-container"></div>
+
+    <div id="board" class="board"></div>
+
+    <div class="hint">
+        <b>Tip:</b> ผสมของเลเวลสูงๆ จะได้เงินรางวัลเยอะขึ้นมาก!<br>
+        เวลาร้านเราเดินช้ามากกก เล่นได้ไม่ต้องรีบครับ 555
+    </div>
+
+    <script>
+        const chains = {
+            bakery: { name: "เบเกอรี่", items: ["🌾", "🍞", "🥐", "🥨", "🍰", "🎂"], spawner: "🍳" },
+            fruit:  { name: "ผลไม้", items: ["🌱", "🍎", "🍊", "🍇", "🍓", "🍉"], spawner: "🌳" },
+            drinks: { name: "น้ำ", items: ["🫘", "☕", "🍵", "🥤", "🍹", "🍷"], spawner: "🧋" },
+            sweets: { name: "ขนมหวาน", items: ["🍬", "🍭", "🍩", "🍪", "🍦", "🍧"], spawner: "🧺" },
+            meals:  { name: "อาหาร", items: ["🥚", "🍳", "🍱", "🍛", "🥘", "🍲"], spawner: "🍱" },
+            tools:  { name: "อุปกรณ์", items: ["🔩", "🔧", "🔨", "🪚", "⚒️", "🚜"], spawner: "📦" }
+        };
+
+        let money = 300, score = 0, boardState = Array(25).fill(null), isStarted = false;
+        let orders = [], draggedIndex = null;
+
+        // วาง Spawner แถวบนสุด
+        Object.keys(chains).forEach((key, i) => {
+            boardState[i] = { isSpawner: true, type: key, emoji: chains[key].spawner };
+        });
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            isStarted = true;
+            initBoard();
+            createOrder();
+        }
+
+        function initBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+            boardState.forEach((item, index) => {
+                const slot = document.createElement('div');
+                slot.className = `slot ${item?.isSpawner ? 'spawner' : ''}`;
+                if (item) {
+                    slot.innerHTML = item.emoji;
+                    if (!item.isSpawner) {
+                        const tag = document.createElement('span');
+                        tag.className = 'level-tag';
+                        tag.innerText = `L${item.level + 1}`;
+                        slot.appendChild(tag);
+                    }
+                }
+
+                slot.draggable = item && !item.isSpawner;
+                slot.addEventListener('dragstart', () => { draggedIndex = index; });
+                slot.addEventListener('dragover', (e) => e.preventDefault());
+                slot.addEventListener('dragenter', () => { if(!item?.isSpawner) slot.classList.add('over'); });
+                slot.addEventListener('dragleave', () => slot.classList.remove('over'));
+                slot.addEventListener('drop', () => handleDrop(index));
+
+                slot.addEventListener('touchstart', () => { if(item && !item.isSpawner) draggedIndex = index; });
+                slot.addEventListener('touchend', (e) => {
+                    const touch = e.changedTouches[0];
+                    const target = document.elementFromPoint(touch.clientX, touch.clientY)?.closest('.slot');
+                    if (target) {
+                        const idx = Array.from(boardEl.children).indexOf(target);
+                        handleDrop(idx);
+                    }
+                });
+
+                slot.addEventListener('click', () => { if(item?.isSpawner) spawn(item.type); });
+                boardEl.appendChild(slot);
+            });
+        }
+
+        function spawn(type) {
+            const emptyIdx = boardState.findIndex((s, i) => s === null && i > 5);
+            if (emptyIdx === -1 || money < 10) return;
+            boardState[emptyIdx] = { type, level: 0, emoji: chains[type].items[0] };
+            money -= 10;
+            updateUI();
+        }
+
+        function handleDrop(targetIdx) {
+            document.querySelectorAll('.slot').forEach(s => s.classList.remove('over'));
+            if (draggedIndex === null || draggedIndex === targetIdx) return;
+            
+            const i1 = boardState[draggedIndex], i2 = boardState[targetIdx];
+            if (i1 && i2 && !i2.isSpawner && i1.type === i2.type && i1.level === i2.level && i1.level < 5) {
+                boardState[targetIdx] = { type: i1.type, level: i1.level + 1, emoji: chains[i1.type].items[i1.level + 1] };
+                boardState[draggedIndex] = null;
+                score += (i1.level + 1) * 10;
+            }
+            draggedIndex = null;
+            updateUI();
+        }
+
+        function createOrder() {
+            if (!isStarted || orders.length >= 4) return;
+            const keys = Object.keys(chains);
+            const type = keys[Math.floor(Math.random() * keys.length)];
+            const lv = Math.floor(Math.random() * 4) + 1; 
+            orders.push({ 
+                name: chains[type].name,
+                level: lv + 1,
+                emoji: chains[type].items[lv], 
+                reward: (lv + 1) * 85, 
+                time: 100 
+            });
+            updateUI();
+        }
+
+        function deliver(idx) {
+            const order = orders[idx];
+            const itemIdx = boardState.findIndex(it => it && it.emoji === order.emoji);
+            if (itemIdx !== -1) {
+                boardState[itemIdx] = null;
+                money += order.reward;
+                orders.splice(idx, 1);
+                updateUI();
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('money').innerText = money;
+            document.getElementById('score').innerText = score;
+            const container = document.getElementById('order-container');
+            container.innerHTML = orders.map((o, i) => `
+                <div class="order-card" onclick="deliver(${i})">
+                    <div class="order-name">${o.name} L${o.level}</div>
+                    <div class="order-emoji">${o.emoji}</div>
+                    <div class="time-bg"><div class="time-fill" style="width:${o.time}%; background:${o.time < 30 ? 'var(--danger)' : 'var(--accent)'}"></div></div>
+                    <div style="font-size:12px; margin-top:5px; font-weight:bold;">${o.reward}฿</div>
+                </div>
+            `).join('');
+            initBoard();
+        }
+
+        // --- ระบบเวลา (ช้าพิเศษ) ---
+        setInterval(() => {
+            if (!isStarted) return;
+            orders.forEach((o, i) => {
+                o.time -= 0.1; // ช้าลง 2 เท่าจากตัวก่อนหน้า
+                if (o.time <= 0) {
+                    money = Math.max(0, money - 15); 
+                    orders.splice(i, 1);
+                }
+            });
+            updateUI();
+        }, 1000); // อัปเดตทุก 1 วินาทีเต็มๆ
+
+        setInterval(createOrder, 20000); // ออเดอร์ใหม่มาทุก 20 วินาที
+    </script>
+</body>
+</html>
